@@ -1,0 +1,5 @@
+externalId,email,fullName
+u-001,anna@example.com,Anna Smith
+u-002,liam@example.com,Liam Taylor
+u-003,invalid-email,Mary Jones
+u-001,anna-alternate@example.com,Anna Smith

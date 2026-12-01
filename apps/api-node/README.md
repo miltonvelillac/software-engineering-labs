@@ -1,5 +1,5 @@
-# API en Node.js con TypeScript
+# Node.js API with TypeScript
 
-Ubica aquí la implementación en Node.js del [ejercicio de importación masiva](../../exercises/01-importacion-masiva/README.md).
+Put the Node.js implementation of the [bulk account import exercise](../../exercises/01-bulk-account-import/README.md) here.
 
-Usa el mismo contrato HTTP y los mismos datos de prueba de la API en C#. Registra las dos mediciones con el mismo tamaño de archivo y en el mismo equipo para poder compararlas.
+Use the same HTTP contract and test data as the C# API. Run both APIs with the same file size on the same machine so you can compare the measurements.

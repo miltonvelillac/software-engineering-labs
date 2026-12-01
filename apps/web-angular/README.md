@@ -1,5 +1,5 @@
-# Aplicación en Angular 21
+# Angular 21 Application
 
-Ubica aquí la interfaz del [ejercicio de importación masiva](../../exercises/01-importacion-masiva/README.md).
+Put the user interface for the [bulk account import exercise](../../exercises/01-bulk-account-import/README.md) here.
 
-La pantalla debe permitir elegir un CSV, iniciar la importación y mostrar su estado y sus contadores. Configura la URL base de la API para probar la misma interfaz con C# y Node.js.
+The page should let users select a CSV, start an import, and see its status and row counts. Make the API base URL configurable so you can test the same interface with C# and Node.js.

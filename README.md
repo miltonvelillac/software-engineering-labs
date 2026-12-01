@@ -1,21 +1,21 @@
 # Software Engineering Labs
 
-Laboratorio práctico de ASP.NET Core, Node.js con TypeScript y Angular. Cada ejercicio plantea un problema, un contrato compartido y criterios para verificar tu implementación.
+A hands-on lab for ASP.NET Core, Node.js with TypeScript, and Angular. Each exercise defines a problem, a shared contract, and criteria for checking your implementation.
 
-| Carpeta | Uso |
+| Folder | Purpose |
 | --- | --- |
-| [`apps/api-dotnet`](apps/api-dotnet) | API en C# con ASP.NET Core |
-| [`apps/api-node`](apps/api-node) | API en Node.js con TypeScript |
-| [`apps/web-angular`](apps/web-angular) | Aplicación en Angular 21 |
-| [`exercises`](exercises) | Enunciados y datos de prueba |
+| [`apps/api-dotnet`](apps/api-dotnet) | C# API with ASP.NET Core |
+| [`apps/api-node`](apps/api-node) | Node.js API with TypeScript |
+| [`apps/web-angular`](apps/web-angular) | Angular 21 application |
+| [`exercises`](exercises) | Exercise briefs and test data |
 
-## Primer ejercicio
+## First exercise
 
-[Importar un millón de cuentas de usuario](exercises/01-importacion-masiva/README.md). Empieza con la API en C# y el CSV de ejemplo. Luego implementa el mismo contrato en Node.js y conecta Angular para consultar el avance.
+[Import one million user accounts](exercises/01-bulk-account-import/README.md). Start with the C# API and the sample CSV. Then implement the same contract in Node.js and connect Angular to show import progress.
 
-## PostgreSQL local
+## Local PostgreSQL
 
-Con Docker Desktop en ejecución, abre PowerShell en la raíz del repositorio y ejecuta:
+With Docker Desktop running, open PowerShell in the repository root and run these commands.
 
 ```powershell
 Copy-Item .env.example .env
@@ -23,11 +23,11 @@ docker compose up -d --wait
 docker compose exec postgres psql -U labs -d software_engineering_labs -c "SELECT current_database();"
 ```
 
-Ambas APIs pueden conectarse desde tu equipo a `127.0.0.1:5432` con la base `software_engineering_labs`, el usuario `labs` y la contraseña local de `.env`. Si el puerto está ocupado, cambia `POSTGRES_PORT` en `.env` y usa ese mismo puerto en las conexiones.
+Both APIs can connect from your machine to `127.0.0.1:5432` using the `software_engineering_labs` database, the `labs` user, and the local password in `.env`. If the port is already in use, change `POSTGRES_PORT` in `.env` and use that port in the connection strings.
 
-| API | Ejemplo de conexión con la contraseña de desarrollo |
+| API | Example connection string with the development password |
 | --- | --- |
-| C# con Npgsql | `Host=127.0.0.1;Port=5432;Database=software_engineering_labs;Username=labs;Password=labs-local` |
-| Node.js con `pg` | `postgresql://labs:labs-local@127.0.0.1:5432/software_engineering_labs` |
+| C# with Npgsql | `Host=127.0.0.1;Port=5432;Database=software_engineering_labs;Username=labs;Password=labs-local` |
+| Node.js with `pg` | `postgresql://labs:labs-local@127.0.0.1:5432/software_engineering_labs` |
 
-`docker compose down` detiene el servicio y conserva los datos en el volumen `postgres_data`. Docker aplica la contraseña de `.env` al inicializar un volumen vacío. Las tablas se crean como parte del ejercicio.
+`docker compose down` stops the service and keeps the data in the `postgres_data` volume. Docker Compose passes the password from `.env` to PostgreSQL, which applies it when initializing an empty volume. Create the database tables as part of the exercise.

@@ -1,5 +1,5 @@
-# API en C# con ASP.NET Core
+# C# API with ASP.NET Core
 
-Ubica aquí la implementación en C# del [ejercicio de importación masiva](../../exercises/01-importacion-masiva/README.md).
+Put the C# implementation of the [bulk account import exercise](../../exercises/01-bulk-account-import/README.md) here.
 
-Para la primera iteración, recibe el CSV de ejemplo, devuelve el identificador de la importación y permite consultar su estado hasta que termine. Usa los resultados esperados del enunciado para verificar el comportamiento.
+For the first iteration, accept the sample CSV, return the import ID, and let the client query its status through completion. Use the expected results in the exercise brief to verify the behavior.
