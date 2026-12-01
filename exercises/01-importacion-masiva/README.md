@@ -20,4 +20,4 @@ El CSV contiene las columnas `externalId,email,fullName`. Los tres campos son ob
 3. **Prueba la recuperación.** Detén el proceso a mitad de la importación y reinícialo. Verifica que la importación pueda completar con el mismo identificador y que los contadores finales y las cuentas guardadas coincidan con una ejecución sin interrupciones. Al volver a cargar el mismo archivo como una importación nueva, el total de cuentas guardadas debe mantenerse.
 4. **Repite en Node.js y conecta Angular.** Usa los mismos archivos y el mismo contrato en Node.js. En Angular, permite cargar el archivo y ver el estado, los contadores y el resultado final. Repite el flujo con ambas APIs usando la misma interfaz.
 
-Tú eliges el motor de base de datos y cómo persistir el avance. Documenta esas decisiones junto con los resultados obtenidos.
+Usa el [PostgreSQL local del repositorio](../../README.md#postgresql-local) para ambas APIs. Diseña cómo persistir las cuentas y el avance de cada importación. Documenta esas decisiones junto con los resultados obtenidos.
