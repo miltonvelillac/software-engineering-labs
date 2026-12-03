@@ -2,5 +2,5 @@ namespace ApiDotnet.Core.Application.Account.Create;
 
 public interface IAccountCreate
 {
-    AccountModel Execute(AccountCreateRequestModel request);
+    Task<AccountModel> ExecuteAsync(AccountCreateRequestModel request, CancellationToken cancellationToken = default);
 }

@@ -9,11 +9,11 @@ namespace ApiDotnet.Adapters.Inbound.Http.Controllers;
 public sealed class AccountsController(IAccountCreate accountCreate) : ControllerBase
 {
     [HttpPost]
-    public ActionResult<AccountModel> Create([FromBody] AccountCreateRequestModel request)
+    public async Task<ActionResult<AccountModel>> Create([FromBody] AccountCreateRequestModel request, CancellationToken cancellationToken)
     {
         try
         {
-            var account = accountCreate.Execute(request);
+            var account = await accountCreate.ExecuteAsync(request, cancellationToken);
             return StatusCode(StatusCodes.Status201Created, account);
         }
         catch (AccountValidationException exception)

@@ -3,4 +3,5 @@ namespace ApiDotnet.Core.Application.Account;
 public sealed record AccountModel(
     Guid Id,
     string Name,
-    string Email);
+    string Email,
+    bool IsActive);

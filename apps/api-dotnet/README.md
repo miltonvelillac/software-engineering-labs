@@ -22,7 +22,7 @@ Application use cases follow the domain + action naming convention: `AccountCrea
 
 All application reads and writes will go through PostgreSQL functions shared by the C# and Node.js APIs. The [repository-wide database access policy](../../README.md#database-access-policy) defines the shared contracts, migrations, and permissions. In this API, outbound persistence adapters will call those functions through output ports defined in the core. The core will not depend on Npgsql or PostgreSQL function names.
 
-Persistence is not implemented yet; this is the policy for future database work.
+Account creation now uses `IAccountRepository` and `PostgresAccountRepository`. The adapter calls the shared `account_api.account_create` function with Npgsql parameters. Follow the [database setup](../../database/README.md) to apply the migration, configure the restricted runtime role, and set `ConnectionStrings__Postgres` before creating accounts.
 
 ## Run
 
@@ -57,21 +57,23 @@ Example response:
     {
       "method": "POST",
       "path": "/accounts",
-      "description": "Valida los datos y genera una cuenta de ejemplo sin persistencia."
+      "description": "Valida los datos y guarda una cuenta en PostgreSQL."
     }
   ]
 }
 ```
 
-## Create an account (without persistence)
+## Create an account
 
-`POST /accounts` accepts `name` and `email`. The server generates the ID. It returns HTTP 201 with the account, or HTTP 400 with validation errors for blank names, blank emails, or invalid email formats.
+`POST /accounts` accepts only `name` and `email`. PostgreSQL generates a UUID v4 through the column default `gen_random_uuid()` and sets `is_active` to `true`. The adapter reads the stored row returned by `account_api.account_create`; the HTTP response includes `id`, `name`, `email`, and `isActive`. C# does not generate or send an ID or initial status. Apply the consolidated initial database migration before running this version. The endpoint returns HTTP 201 with the account, or HTTP 400 with validation errors for blank names, blank emails, or invalid email formats.
+
+`isActive` prepares the model for future soft deletion: deactivation will set it to `false` and reactivation to `true`, preserving the row. The activation/deactivation endpoints are not implemented yet.
 
 ```powershell
 $body = @{ name = 'Example Account'; email = 'example@example.com' } | ConvertTo-Json
 Invoke-RestMethod http://localhost:5000/accounts -Method Post -ContentType 'application/json' -Body $body
 ```
 
-The flow is `AccountsController -> IAccountCreate -> AccountCreate`. Validation runs in the core; the HTTP adapter translates validation failures into HTTP 400. There is no persistence or lookup endpoint yet, and the response does not include a `Location` header.
+The flow is `AccountsController -> IAccountCreate -> AccountCreate -> IAccountRepository -> PostgresAccountRepository -> account_api.account_create`. Validation runs in the core; the HTTP adapter translates validation failures into HTTP 400. HTTP 201 is returned only after the asynchronous database operation succeeds. Unexpected failures return HTTP 500 Problem Details without database details. No lookup endpoint exists yet, so the response does not include a `Location` header.
 
 The [bulk account import exercise](../../exercises/01-bulk-account-import/README.md) and `sample-accounts.csv` processing are not implemented yet.

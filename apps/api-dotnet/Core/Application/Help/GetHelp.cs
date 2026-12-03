@@ -13,6 +13,6 @@ public sealed class GetHelp : IGetHelp
             new HelpEndpoint(
                 "POST",
                 "/accounts",
-                "Valida los datos y genera una cuenta de ejemplo sin persistencia.")
+                "Valida los datos y guarda una cuenta en PostgreSQL.")
         ]);
 }

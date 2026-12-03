@@ -1,10 +1,11 @@
 using System.ComponentModel.DataAnnotations;
+using ApiDotnet.Core.Application.Account.Ports;
 
 namespace ApiDotnet.Core.Application.Account.Create;
 
-public sealed class AccountCreate : IAccountCreate
+public sealed class AccountCreate(IAccountRepository repository) : IAccountCreate
 {
-    public AccountModel Execute(AccountCreateRequestModel request)
+    public async Task<AccountModel> ExecuteAsync(AccountCreateRequestModel request, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
@@ -21,6 +22,6 @@ public sealed class AccountCreate : IAccountCreate
         if (errors.Count > 0)
             throw new AccountValidationException(errors);
 
-        return new AccountModel(Guid.NewGuid(), request.Name, request.Email);
+        return await repository.AddAsync(request.Name, request.Email, cancellationToken);
     }
 }
