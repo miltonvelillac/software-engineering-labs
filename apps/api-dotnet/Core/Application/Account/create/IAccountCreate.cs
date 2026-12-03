@@ -1,6 +1,6 @@
-namespace ApiDotnet.Core.Application.Account.create;
+namespace ApiDotnet.Core.Application.Account.Create;
 
 public interface IAccountCreate
 {
-    AccountModel Create(AccountCreateRequestModel request);
+    AccountModel Execute(AccountCreateRequestModel request);
 }

@@ -1,15 +1,24 @@
 using Microsoft.AspNetCore.Mvc;
 using ApiDotnet.Core.Application.Account;
+using ApiDotnet.Core.Application.Account.Create;
+
 namespace ApiDotnet.Adapters.Inbound.Http.Controllers;
 
 [ApiController]
 [Route("accounts")]
-public sealed class AccountsController(IAccount accountProvider) : ControllerBase
+public sealed class AccountsController(IAccountCreate accountCreate) : ControllerBase
 {
-    [HttpPost("create")]
+    [HttpPost]
     public ActionResult<AccountModel> Create([FromBody] AccountCreateRequestModel request)
     {
-        var account = accountProvider.Create(request);
-        return CreatedAtAction(nameof(Create), new { id = account.Id }, account);
+        try
+        {
+            var account = accountCreate.Execute(request);
+            return StatusCode(StatusCodes.Status201Created, account);
+        }
+        catch (AccountValidationException exception)
+        {
+            return ValidationProblem(new ValidationProblemDetails(exception.Errors));
+        }
     }
 }
