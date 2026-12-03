@@ -6,4 +6,5 @@ public sealed record AccountModel(
     string Email,
     bool IsActive,
     DateTimeOffset CreatedAt,
-    DateTimeOffset UpdatedAt);
+    DateTimeOffset UpdatedAt,
+    long Version);

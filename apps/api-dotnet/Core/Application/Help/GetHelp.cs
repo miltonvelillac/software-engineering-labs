@@ -13,6 +13,8 @@ public sealed class GetHelp : IGetHelp
             new HelpEndpoint(
                 "POST",
                 "/accounts",
-                "Valida los datos y guarda una cuenta en PostgreSQL.")
+                "Valida los datos y guarda una cuenta en PostgreSQL."),
+            new HelpEndpoint("GET", "/accounts/{id}", "Consulta una cuenta y su versión actual."),
+            new HelpEndpoint("PUT", "/accounts/{id}", "Actualiza nombre y correo comprobando la versión esperada.")
         ]);
 }

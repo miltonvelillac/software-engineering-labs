@@ -1,4 +1,4 @@
-namespace ApiDotnet.Core.Application.Account.Create;
+namespace ApiDotnet.Core.Application.Account;
 
 public sealed class AccountValidationException(Dictionary<string, string[]> errors)
     : Exception("Account data is invalid.")

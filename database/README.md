@@ -8,6 +8,9 @@ Apply migrations in filename order with the migration/admin user. The scripts us
 Get-Content -Raw database/migrations/001_account_create.sql | docker compose exec -T postgres psql -U labs -d software_engineering_labs
 if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
 
+Get-Content -Raw database/migrations/002_account_update.sql | docker compose exec -T postgres psql -U labs -d software_engineering_labs
+if ($LASTEXITCODE -ne 0) { throw 'Migration failed' }
+
 # Local development example only; choose another password outside this local lab.
 $env:LABS_RUNTIME_PASSWORD = 'labs-api-local'
 Get-Content -Raw database/runtime-password.sql | docker compose exec -T -e LABS_RUNTIME_PASSWORD postgres psql -U labs -d software_engineering_labs
@@ -21,7 +24,7 @@ Use the configured port if `POSTGRES_PORT` differs. The API reads the connection
 
 ## Account create contract
 
-`account_api.account_create(p_name text, p_email text) RETURNS SETOF account_data.accounts` inserts an account and returns exactly one row (`id`, `name`, `email`, `is_active`, `created_at`, `updated_at`). Both APIs must bind parameters, validate name/email before calling, and await completion before reporting success. PostgreSQL enforces nonblank values and primary-key uniqueness; constraint violations abort the operation. Duplicate emails are allowed: email uniqueness is not a business requirement. Internal database errors must not be exposed in HTTP responses.
+`account_api.account_create(p_name text, p_email text) RETURNS SETOF account_data.accounts` inserts an account and returns exactly one row (`id`, `name`, `email`, `is_active`, `created_at`, `updated_at`, plus `version` after migration 002). The function returns the table's row type, so adding the version column also extends its result. Both APIs must bind parameters, validate name/email before calling, and await completion before reporting success. PostgreSQL enforces nonblank values and primary-key uniqueness; constraint violations abort the operation. Duplicate emails are allowed: email uniqueness is not a business requirement. Internal database errors must not be exposed in HTTP responses.
 
 Each successful call creates a new account, even when the same name/email is submitted again. The function runs atomically within the calling statement's transaction; an insert failure rolls back that statement.
 
@@ -31,21 +34,34 @@ PostgreSQL generates UUID v4 identifiers using the column default `gen_random_uu
 
 `is_active` is a non-null boolean that defaults to `true`. The create request does not accept this field; every new account starts active. Future deactivate/reactivate operations will update this flag through dedicated functions, preserving the account instead of deleting it. Those operations are not implemented yet.
 
-The initial migration `001_account_create.sql` includes account creation, database-generated UUIDs, active status, and timestamps. It is intended for a fresh database. After a migration has been applied to a shared environment, keep it unchanged and introduce subsequent changes in new migrations. If you applied an earlier local draft, the script will skip its recorded version without upgrading that schema: use a separate upgrade migration or a deliberate disposable development database reset. No reset is performed automatically.
+Apply `001_account_create.sql` first: it creates the roles, schemas, account table, UUID defaults, active status, timestamps, timestamp trigger, and create function. Then apply `002_account_update.sql`: it adds version 1 to existing and future accounts, replaces the trigger function to increment version on updates, and creates the read/update functions and their permissions. Existing accounts retain their IDs, data, status, and timestamps. The current API requires both migrations, including for creation, because its response reads `version`.
 
-No read, update, delete, or import functions are implemented yet. Administrators may inspect stored records directly for verification:
+After a migration has been applied to a shared environment, keep it unchanged and introduce subsequent changes in new migrations. If you applied an earlier local draft, the scripts will skip its recorded version without upgrading that schema: use a separate upgrade migration or a deliberate disposable development database reset. No reset is performed automatically.
+
+## Read and update contracts
+
+`account_api.account_get(p_id uuid) RETURNS SETOF account_data.accounts` returns one row or none (HTTP 404). `account_api.account_update(p_id uuid, p_name text, p_email text, p_expected_version bigint) RETURNS SETOF account_data.accounts` updates name/email only when ID and version match. APIs validate a positive expected version, name, and email. It returns the updated row; SQLSTATE `P2001` maps to HTTP 409 for a version conflict, and `P2002` maps to HTTP 404 for an unknown account. The restricted runtime role can execute both functions without table access.
+
+The `version bigint` column starts at 1. The account trigger increments it using `OLD.version + 1` on every update; callers cannot choose the new version. The conditional UPDATE and write occur in one statement, preventing two editors with the same version from both succeeding under the default Read Committed isolation level. A losing request must reload and reconcile changes; retrying with a freshly read version without reconciliation would overwrite changes. Future status-changing functions must use the same expected-version condition. Higher isolation levels may instead raise serialization failures and need their own retry policy.
+
+Delete and import functions are not implemented yet. Administrators may inspect stored records directly for verification:
 
 ```powershell
-docker compose exec postgres psql -U labs -d software_engineering_labs -c 'SELECT id, name, email, is_active, created_at, updated_at FROM account_data.accounts;'
+docker compose exec postgres psql -U labs -d software_engineering_labs -c 'SELECT id, name, email, is_active, created_at, updated_at, version FROM account_data.accounts;'
 ```
 
 Future migrations must preserve contracts used by both APIs or coordinate incompatible changes. Runtime password setup is separate from migrations so credentials are not stored in SQL migration history.
 
 ## SQL regression checks
 
-After applying the initial migration, run the assertions as the admin user. They test initial status/timestamps, timestamp updates, distinct IDs for repeated creation requests, and rollback after failed inserts. All test data rolls back.
+After applying both migrations, run the assertions as the admin user. They test initial status/timestamps, timestamp updates, distinct IDs for repeated creation requests, and rollback after failed inserts. All test data rolls back. The create-only checks can also run after migration 001; the concurrency checks require migration 002.
 
 ```powershell
 Get-Content -Raw database/tests/account_create.sql | docker compose exec -T postgres psql -U labs -d software_engineering_labs
 if ($LASTEXITCODE -ne 0) { throw 'SQL regression checks failed' }
+
+Get-Content -Raw database/tests/account_concurrency.sql | docker compose exec -T postgres psql -U labs -d software_engineering_labs
+if ($LASTEXITCODE -ne 0) { throw 'Concurrency regression checks failed' }
 ```
+
+The concurrency assertions cover stale edits, unchanged data after conflicts/failed writes, version increments, readback, and unknown IDs. They simulate editors using the same version sequentially. Verification using two simultaneous database sessions is still required against a running PostgreSQL instance.

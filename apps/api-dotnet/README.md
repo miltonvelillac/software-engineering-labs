@@ -58,6 +58,16 @@ Example response:
       "method": "POST",
       "path": "/accounts",
       "description": "Valida los datos y guarda una cuenta en PostgreSQL."
+    },
+    {
+      "method": "GET",
+      "path": "/accounts/{id}",
+      "description": "Consulta una cuenta y su versión actual."
+    },
+    {
+      "method": "PUT",
+      "path": "/accounts/{id}",
+      "description": "Actualiza nombre y correo comprobando la versión esperada."
     }
   ]
 }
@@ -65,7 +75,7 @@ Example response:
 
 ## Create an account
 
-`POST /accounts` accepts only `name` and `email` in the JSON body. PostgreSQL generates the account UUID and sets `is_active` to `true`. The response includes `id`, `name`, `email`, `isActive`, `createdAt`, and `updatedAt`; all generated values come from PostgreSQL. Apply the consolidated migration `001_account_create.sql` before running this version. A valid request returns HTTP 201; invalid name or email returns HTTP 400.
+`POST /accounts` accepts only `name` and `email` in the JSON body. PostgreSQL generates the account UUID, sets `is_active` to `true`, and initializes `version` to `1`. The response includes `id`, `name`, `email`, `isActive`, `createdAt`, `updatedAt`, and `version`; all generated values come from PostgreSQL. Apply `001_account_create.sql` followed by `002_account_update.sql` before running this version. The first migration defines account creation; the second adds versioning and read/update operations. The current API needs both migrations even for creation. A valid request returns HTTP 201; invalid name or email returns HTTP 400.
 
 Each successful request creates a new account, including repeated requests with the same name/email. Email uniqueness is not enforced. See the [database contract](../../database/README.md#account-create-contract).
 
@@ -78,6 +88,18 @@ $body = @{ name = 'Example Account'; email = 'example@example.com' } | ConvertTo
 Invoke-RestMethod http://localhost:5000/accounts -Method Post -ContentType 'application/json' -Body $body
 ```
 
-The flow is `AccountsController -> IAccountCreate -> AccountCreate -> IAccountRepository -> PostgresAccountRepository -> account_api.account_create`. Validation runs in the core; the HTTP adapter translates validation failures into HTTP 400. HTTP 201 is returned only after the asynchronous database operation succeeds. Unexpected failures return HTTP 500 Problem Details without database details. No lookup endpoint exists yet, so the response does not include a `Location` header.
+The flow is `AccountsController -> IAccountCreate -> AccountCreate -> IAccountRepository -> PostgresAccountRepository -> account_api.account_create`. Validation runs in the core; the HTTP adapter translates validation failures into HTTP 400. HTTP 201 is returned only after the asynchronous database operation succeeds. Unexpected failures return HTTP 500 Problem Details without database details.
+
+## Read and update with optimistic concurrency
+
+`GET /accounts/{id}` returns the account and its current `version`, or HTTP 404. `PUT /accounts/{id}` updates name/email and requires `expectedVersion` from the last account response. It preserves active status and creation time. A successful update returns HTTP 200 with the updated account and incremented version. Missing/nonpositive versions or invalid data return HTTP 400; an unknown ID returns HTTP 404; a stale version returns HTTP 409 without modifying the account.
+
+```powershell
+$account = Invoke-RestMethod "http://localhost:5000/accounts/$accountId"
+$update = @{ name = 'Updated Account'; email = 'updated@example.com'; expectedVersion = $account.version } | ConvertTo-Json
+Invoke-RestMethod "http://localhost:5000/accounts/$accountId" -Method Put -ContentType 'application/json' -Body $update
+```
+
+On HTTP 409, reload with GET, review/merge the changes, and submit using the refreshed version. Do not automatically overwrite with a newer version. The update flow uses `IAccountUpdate -> AccountUpdate -> IAccountRepository -> account_api.account_update`; the version check and write are atomic in PostgreSQL, and the trigger increments `version` for every account update. GET uses `IAccountGet -> AccountGet -> IAccountRepository -> account_api.account_get`. Future activation/deactivation functions must also require the expected version.
 
 The [bulk account import exercise](../../exercises/01-bulk-account-import/README.md) and `sample-accounts.csv` processing are not implemented yet.
