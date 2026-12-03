@@ -65,7 +65,11 @@ Example response:
 
 ## Create an account
 
-`POST /accounts` accepts only `name` and `email`. PostgreSQL generates a UUID v4 through the column default `gen_random_uuid()` and sets `is_active` to `true`. The adapter reads the stored row returned by `account_api.account_create`; the HTTP response includes `id`, `name`, `email`, and `isActive`. C# does not generate or send an ID or initial status. Apply the consolidated initial database migration before running this version. The endpoint returns HTTP 201 with the account, or HTTP 400 with validation errors for blank names, blank emails, or invalid email formats.
+`POST /accounts` accepts only `name` and `email` in the JSON body. PostgreSQL generates the account UUID and sets `is_active` to `true`. The response includes `id`, `name`, `email`, `isActive`, `createdAt`, and `updatedAt`; all generated values come from PostgreSQL. Apply the consolidated migration `001_account_create.sql` before running this version. A valid request returns HTTP 201; invalid name or email returns HTTP 400.
+
+Each successful request creates a new account, including repeated requests with the same name/email. Email uniqueness is not enforced. See the [database contract](../../database/README.md#account-create-contract).
+
+`createdAt` and `updatedAt` are UTC timestamps. PostgreSQL sets both on creation and refreshes `updatedAt` on future updates through a trigger. These dates provide basic auditing, not a history of every change.
 
 `isActive` prepares the model for future soft deletion: deactivation will set it to `false` and reactivation to `true`, preserving the row. The activation/deactivation endpoints are not implemented yet.
 

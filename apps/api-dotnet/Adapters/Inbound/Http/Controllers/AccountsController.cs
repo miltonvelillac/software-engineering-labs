@@ -9,7 +9,9 @@ namespace ApiDotnet.Adapters.Inbound.Http.Controllers;
 public sealed class AccountsController(IAccountCreate accountCreate) : ControllerBase
 {
     [HttpPost]
-    public async Task<ActionResult<AccountModel>> Create([FromBody] AccountCreateRequestModel request, CancellationToken cancellationToken)
+    public async Task<ActionResult<AccountModel>> Create(
+        [FromBody] AccountCreateRequestModel request,
+        CancellationToken cancellationToken)
     {
         try
         {

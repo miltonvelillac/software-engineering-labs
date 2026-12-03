@@ -4,4 +4,6 @@ public sealed record AccountModel(
     Guid Id,
     string Name,
     string Email,
-    bool IsActive);
+    bool IsActive,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset UpdatedAt);
